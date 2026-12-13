@@ -80,4 +80,4 @@ def test_changing_phone_tool_definition_revokes_old_grant(tmp_path):
         "input_schema": {"type": "object", "properties": {"precise": {"type": "boolean"}}},
     }
     db.replace_device_tools("owner", "phone", [changed])
-    assert db.get_device_tools("owner", "phone")[0]["enabled"] is False
+    assert db.get_device_tools("owner", "phone", enabled_only=False)[0]["enabled"] is False
