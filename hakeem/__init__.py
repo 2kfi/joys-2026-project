@@ -1,0 +1,1 @@
+"""Minimal Hakeem application."""
