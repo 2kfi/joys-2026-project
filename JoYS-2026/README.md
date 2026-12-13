@@ -62,7 +62,8 @@ Dataset availability, licenses, access requirements, and terms must be checked i
 ## Archive provenance
 
 - Original default branch: `main`
-- Original main commit preserved before this archive note: `4ff59a87f00beadf604bae67cef2ad192de00d30`
+- Original main tip before its final archival marker: `4ff59a87f00beadf604bae67cef2ad192de00d30`
+- Final legacy sign-off commit on main: `d71f2ab7ef5bcc4b147bd024b886b61f7bf78bf9` (adds the archived / no-longer-maintained notice to the original README).
 - Archive branch: `archive/joys-2026-hakeem`
 - Archive note commit: see the branch history.
 
