@@ -2,7 +2,7 @@
 
 Hakeem is a local-first bilingual (Arabic/English) voice and health-information assistant. It is one FastAPI application backed by SQLite. It does not require Redis, Neo4j, Qdrant, distributed workers, or MCP.
 
-The original JoYS-2026 research and implementation are preserved in Git history and in [JoYS-2026/](JoYS-2026/README.md). The product direction and scope for this rewrite are in [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
+The original JoYS-2026 research and implementation are preserved in Git history and in [JoYS-2026/](JoYS-2026/README.md). The product direction and scope for this rewrite are in [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md). The complete component architecture, runtime flows, storage model, API surface, trust boundaries, and deployment behavior are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## What works
 
