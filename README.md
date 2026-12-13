@@ -1,103 +1,119 @@
 # Hakeem
 
-Hakeem is a small, local-first voice and medical-information assistant. The application is deliberately a single FastAPI service with SQLite storage and an OpenAI-compatible model endpoint. It does not require Redis, Neo4j, Qdrant, a worker cluster, or MCP.
+Hakeem is a local-first bilingual (Arabic/English) voice and health-information assistant. It is one FastAPI application backed by SQLite. It does not require Redis, Neo4j, Qdrant, distributed workers, or MCP.
 
-The original JoYS-2026 research and implementation are preserved in the Git history and in [JoYS-2026/](JoYS-2026/README.md). This branch is the clean implementation.
+The original JoYS-2026 research and implementation are preserved in Git history and in [JoYS-2026/](JoYS-2026/README.md). The product direction and scope for this rewrite are in [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
 
-## What runs
+## What works
 
-- FastAPI handles the API and request lifecycle.
-- SQLite stores sessions, conversation history, and source documents.
-- SQLite FTS5 provides simple lexical document retrieval.
-- A local llama.cpp server (or another OpenAI-compatible endpoint) provides model inference.
-- Speech recognition and speech synthesis are optional integrations, not mandatory infrastructure.
+- Persistent conversations with session ownership checks.
+- Local document storage and SQLite FTS5 retrieval with source passages.
+- OpenAI-compatible local model inference, including bounded function/tool calls.
+- Built-in safe calculator and timezone-aware clock.
+- Authenticated phone WebSocket connections with capabilities and optional phone-provided tools.
+- Phone tools are disabled by default and must be explicitly enabled.
+- Optional faster-whisper transcription and Piper speech synthesis, with separate Arabic and English voice paths.
+- One Compose service and one SQLite database.
 
 ## Run locally
 
 Python 3.11+ is recommended.
 
-\`\`\`bash
+```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# For a model server running directly on this machine, use:
-# LLM_BASE_URL=http://127.0.0.1:8081/v1
+# For local model inference, use a llama.cpp server on port 8081.
 uvicorn hakeem.main:app --env-file .env --host 127.0.0.1 --port 8080
-\`\`\`
+```
 
-Start a local OpenAI-compatible model server separately. For llama.cpp, the command is typically:
+Start the model server separately:
 
-\`\`\`bash
+```bash
 llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8081
-\`\`\`
+```
 
-Configure the endpoint and model in \`.env\`. The default is \`http://127.0.0.1:8081/v1\`.
+For local host execution, set `LLM_BASE_URL=http://127.0.0.1:8081/v1`.
 
 ## Run with Docker Compose
 
-\`\`\`bash
+```bash
 cp .env.example .env
+# Set HAKEEM_API_KEY before exposing beyond loopback.
 docker compose up --build -d
-\`\`\`
+```
 
-The Compose service binds to localhost by default. The model runtime is intentionally not bundled into the application container; run it on the host or point \`LLM_BASE_URL\` at an existing compatible endpoint.
+The HTTP service binds to localhost by default. Compose points the application container at the host's port 8081 using `host.docker.internal`. The model runtime is intentionally not bundled into the application image.
+
+## Authentication
+
+For loopback-only development, an empty `HAKEEM_API_KEY` allows local requests. Before allowing network access, set a long random key and use HTTPS.
+
+The installation API key can be exchanged for a short-lived device token:
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/v1/auth/token \\
+  -H 'Content-Type: application/json' \\
+  -d '{"api_key":"YOUR_INSTALLATION_KEY","device_id":"android-phone"}'
+```
+
+Use the returned token as `Authorization: Bearer TOKEN` for HTTP or as `?token=TOKEN` for the WebSocket connection. Tokens expire; request a new one with the installation key.
 
 ## API
 
-- \`GET /healthz\` — liveness.
-- \`GET /readyz\` — database readiness.
-- \`POST /api/v1/chat\` — send a text message.
-- \`POST /api/v1/documents\` — add a text/Markdown reference document.
-- \`GET /api/v1/documents/search?q=...\` — search indexed reference documents.
-- \`GET /api/v1/sessions/{session_id}/messages\` — read conversation history.
-- \`POST /api/v1/voice/ask\` — transcribe uploaded audio, then answer.
-- \`POST /api/v1/voice/speak\` — synthesize a WAV response from text.
+- `GET /healthz` and `GET /readyz`
+- `POST /api/v1/auth/token`
+- `POST /api/v1/chat`
+- `POST /api/v1/sessions`, `GET /api/v1/sessions`
+- `GET /api/v1/sessions/{id}/messages`, `DELETE /api/v1/sessions/{id}`
+- `POST /api/v1/documents`, `GET /api/v1/documents`
+- `GET /api/v1/documents/search?q=...`, `DELETE /api/v1/documents/{id}`
+- `GET /api/v1/devices`
+- `GET /api/v1/devices/{device_id}/tools`
+- `PUT /api/v1/devices/{device_id}/tools/{tool_name}/permission`
+- `POST /api/v1/voice/ask`, `POST /api/v1/voice/speak`
+- WebSocket: `/api/v1/connect?token=...`
 
-Example chat request:
+## Phone WebSocket protocol
 
-\`\`\`bash
-curl -X POST http://127.0.0.1:8080/api/v1/chat \\
-  -H 'Content-Type: application/json' \\
-  -d '{"text":"What is hypertension?","session_id":null}'
-\`\`\`
+After connecting, send a registration message:
 
-Example document request:
+```json
+{"type":"connect","capabilities":["gps"],"tools":[{"name":"get_location","description":"Return the phone's current location","input_schema":{"type":"object","properties":{},"required":[]}}]}
+```
 
-\`\`\`bash
-curl -X POST http://127.0.0.1:8080/api/v1/documents \\
-  -H 'Content-Type: application/json' \\
-  -d '{"title":"Example guide","source":"local-guide.md","content":"Document text goes here."}'
-\`\`\`
+The server records phone tools as disabled. The user must explicitly grant each tool permission through the HTTP permission endpoint before the model can call it.
 
-When \`HAKEEM_API_KEY\` is set, protected endpoints require \`Authorization: Bearer <key>\`. Do not expose the service to an untrusted network without authentication and HTTPS.
+Supported client messages:
 
-## Optional speech support
+- `heartbeat`
+- `text` with `text` and optional `session_id`
+- `audio` with base64 WAV data in `data`
+- `tool_response` with `correlation_id`, `result`, and optional `error`
+- `disconnect`
 
-The base installation does not load speech models. Install the optional STT package with:
+Server messages include `connected`, `heartbeat_ack`, `response`, `tool_request`, and `error`. Phone tool requests have a correlation ID and a bounded timeout.
 
-\`\`\`bash
-pip install faster-whisper
-\`\`\`
+The in-memory connection hub requires one Uvicorn worker. Do not run multiple application workers or replicas; this branch intentionally does not implement distributed WebSocket routing.
 
-Set \`STT_MODEL\`, \`STT_DEVICE\`, and \`STT_COMPUTE_TYPE\` to suit the hardware. The TTS endpoint uses the Piper CLI; install Piper separately and set \`PIPER_MODEL_PATH\` to a compatible voice model.
+## Optional voice dependencies
 
-## Data and privacy
+The base image does not download speech models. Install faster-whisper separately to enable speech recognition. Install Piper separately and set `PIPER_MODEL_PATH` for one fallback voice, or `PIPER_MODEL_PATH_AR` and `PIPER_MODEL_PATH_EN` for separate language voices. Text chat continues to work without either speech engine.
 
-- The SQLite database defaults to \`./data/hakeem.sqlite3\`.
-- Uploaded documents are stored in that database; no third-party indexing service is involved.
-- Model requests go to \`LLM_BASE_URL\`. With a local llama.cpp server, prompts stay on the local machine.
-- Back up the database file while the application is stopped, or use SQLite's online backup facilities.
+## Data, privacy, and medical safety
 
-## Medical safety
-
-Hakeem is an experimental health-information assistant, not a medical device and not a substitute for a licensed clinician. It must not be used to make diagnoses, select treatments, or delay urgent care. The model is instructed to communicate uncertainty and use retrieved source references where available, but generated answers can still be wrong. Validate the complete system with qualified clinical reviewers before any real-world healthcare use.
+- SQLite defaults to `./data/hakeem.sqlite3`.
+- Documents and conversations are stored locally.
+- The configured model endpoint receives user prompts. With a local llama.cpp endpoint, prompts stay on your machine/network.
+- Protect the database and its backups as sensitive data.
+- Hakeem is experimental health-information software, not a medical device or substitute for a clinician. It must not be used to diagnose, prescribe, or delay urgent care. Model responses and retrieved references can be wrong; clinical validation has not been performed.
 
 ## Development
 
-\`\`\`bash
+```bash
 pip install -r requirements-dev.txt
 pytest -q
-\`\`\`
+```
 
 The design rule is simple: add infrastructure only when a measured requirement justifies the operational cost.
