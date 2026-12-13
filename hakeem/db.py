@@ -158,6 +158,16 @@ class Database:
 
     def delete_session(self, session_id: str, owner_id: str) -> bool:
         with self.connect() as db:
+            # Explicitly remove history as well so pre-migration databases without
+            # the original foreign-key cascade are cleaned up correctly.
+            db.execute(
+                """
+                DELETE FROM messages
+                WHERE session_id = ?
+                  AND EXISTS (SELECT 1 FROM sessions WHERE id = ? AND owner_id = ?)
+                """,
+                (session_id, session_id, owner_id),
+            )
             result = db.execute(
                 "DELETE FROM sessions WHERE id = ? AND owner_id = ?",
                 (session_id, owner_id),

@@ -344,6 +344,9 @@ def create_app(settings: Settings | None = None, llm_client: LLMClient | None = 
 
             while True:
                 message = await websocket.receive_json()
+                if not isinstance(message, dict):
+                    await send({"type": "error", "message": "WebSocket messages must be JSON objects"})
+                    continue
                 kind = message.get("type")
                 if kind == "heartbeat":
                     database.register_device(principal.user_id, principal.device_id, capabilities)
@@ -361,7 +364,13 @@ def create_app(settings: Settings | None = None, llm_client: LLMClient | None = 
                             await send({"type": "error", "message": "Unknown or expired tool call"})
                 elif kind in {"text", "audio"}:
                     session_id = message.get("session_id")
-                    speak = bool(message.get("speak", kind == "audio"))
+                    if session_id is not None and (
+                        not isinstance(session_id, str) or len(session_id) > 80
+                    ):
+                        await send({"type": "error", "message": "Invalid session_id"})
+                        continue
+                    speak_value = message.get("speak", kind == "audio")
+                    speak = speak_value is True
                     if kind == "text":
                         text = message.get("text", "")
                     else:
