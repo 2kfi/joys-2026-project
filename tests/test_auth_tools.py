@@ -1,6 +1,6 @@
 import pytest
 
-from hakeem.auth import AuthenticationError, authenticate_bearer, issue_token
+from hakeem.auth import AuthenticationError, authenticate_bearer, authenticate_websocket, issue_token
 from hakeem.config import Settings
 from hakeem.tools import safe_calculate, ToolError
 
@@ -14,6 +14,8 @@ def test_token_issue_and_verify():
     assert principal.device_id == "phone-1"
     with pytest.raises(AuthenticationError):
         authenticate_bearer("Bearer " + token + "bad", settings)
+    with pytest.raises(AuthenticationError):
+        authenticate_websocket(settings.api_key, "phone-1", settings)
 
 
 def test_calculator_only_accepts_arithmetic():

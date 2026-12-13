@@ -272,6 +272,10 @@ class Database:
                     INSERT INTO device_tools(owner_id, device_id, name, description, input_schema, enabled, updated_at)
                     VALUES (?, ?, ?, ?, ?, 0, ?)
                     ON CONFLICT(owner_id, device_id, name) DO UPDATE SET
+                        enabled = CASE
+                            WHEN device_tools.description != excluded.description
+                              OR device_tools.input_schema != excluded.input_schema
+                            THEN 0 ELSE device_tools.enabled END,
                         description = excluded.description,
                         input_schema = excluded.input_schema,
                         updated_at = excluded.updated_at

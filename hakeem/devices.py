@@ -78,7 +78,7 @@ class DeviceHub:
                     "tool_name": tool_name,
                     "params": arguments,
                 })
-            return await asyncio.wait_for(future, timeout=timeout)
+            return await asyncio.wait_for(future, timeout=max(1.0, min(timeout, 120.0)))
         except asyncio.TimeoutError as exc:
             raise DeviceUnavailable("Device tool timed out") from exc
         finally:

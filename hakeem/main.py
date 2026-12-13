@@ -51,8 +51,10 @@ class ToolPermissionRequest(BaseModel):
     enabled: bool
 
 
-def _validate_phone_tools(tools: list) -> list[dict]:
+def _validate_phone_tools(tools: list | None) -> list[dict]:
     clean = []
+    if not isinstance(tools, list):
+        return clean
     for item in tools[:32]:
         if not isinstance(item, dict):
             continue

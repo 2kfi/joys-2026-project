@@ -93,9 +93,12 @@ def authenticate_bearer(
 ) -> Principal:
     if not settings.api_key:
         return Principal(user_id="local", device_id=device_id or "local")
-    if not authorization or not authorization.startswith("Bearer "):
+    if not authorization:
         raise AuthenticationError("Missing bearer token")
-    token = authorization[7:].strip()
+    scheme, separator, token = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        raise AuthenticationError("Missing bearer token")
+    token = token.strip()
     if hmac.compare_digest(token, settings.api_key):
         return Principal(user_id="local", device_id=device_id or "local")
     return verify_token(token, settings)
@@ -106,8 +109,8 @@ def authenticate_websocket(token: str | None, device_id: str | None, settings: S
         return Principal(user_id="local", device_id=device_id or "local")
     if not token:
         raise AuthenticationError("Missing WebSocket token")
-    if hmac.compare_digest(token, settings.api_key):
-        return Principal(user_id="local", device_id=device_id or "local")
+    # The installation-wide API key is accepted over HTTP only. Never put it in a
+    # WebSocket URL where reverse proxies and access logs may record it.
     principal = verify_token(token, settings)
     if device_id and device_id != principal.device_id:
         raise AuthenticationError("device_id does not match token")

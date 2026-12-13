@@ -108,7 +108,16 @@ def build_tool_list(device_tools: list[dict]) -> tuple[list[dict], dict[str, dic
         if any(existing["function"]["name"] == exposed_name for existing in schemas):
             continue
         parameters = item["input_schema"]
-        if not isinstance(parameters, dict) or parameters.get("type") != "object":
+        properties = parameters.get("properties", {}) if isinstance(parameters, dict) else None
+        required = parameters.get("required", []) if isinstance(parameters, dict) else None
+        if (
+            not isinstance(parameters, dict)
+            or parameters.get("type") != "object"
+            or not isinstance(properties, dict)
+            or not isinstance(required, list)
+            or any(not isinstance(value, str) or value not in properties for value in required)
+            or len(json.dumps(parameters)) > 8000
+        ):
             continue
         schemas.append({
             "type": "function",

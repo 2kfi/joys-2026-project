@@ -13,4 +13,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-dev.txt
-      - run: pytest -q
+      - name: Run unit and API tests
+        run: python -m pytest -q
+      - name: Build application container
+        run: docker build -t hakeem:ci .
