@@ -1,45 +1,14 @@
-# Generated secrets (scripts/generate_secrets.py outputs)
-config.yaml
-.env
-
-# Python
 __pycache__/
 *.py[cod]
-*.so
-*.egg-info/
-*.egg
-dist/
-build/
+.pytest_cache/
 .venv/
 venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-dmypy.json
-
-# Environment
 .env
-
-# Project
-config.yaml
-logs/
-output/
-testing/
-audio.mp3
-pre-code.py
-openWakeWord/
-
-# Generated
-graphify-out/
-
-# Models
-models/TTS-CORI-EN
-models/TTS-KAREEM-ARABIC
-models/whisper-medium
-models/MedGemma
-models/chroma/onnx.tar.gz
-models/chroma/onnx/
-
-# Data
-data/vector_store/
-data/documents/
+data/
+*.sqlite
+*.sqlite3
+*.db
+models/
+*.wav
+*.mp3
+.DS_Store
