@@ -13,6 +13,9 @@ Android App → STT → LLM → Tool Calls → TTS. All state in Redis. Crash-pr
 
 ---
 
+# NO LONGER MAINTAINED AND ARCHIVED!
+
+
 ## ✨ What is Hakeem?
 
 Hakeem turns an Android phone into a **voice assistant client** that connects to a cluster of stateless backend nodes. Speak → the phone streams audio → Whisper transcribes → an LLM thinks (with RAG and tools) → Piper speaks back. Every stage writes to a Redis stream checkpoint, so if any node dies mid-request, a sibling picks up exactly where it left off. Zero state in local memory. **Shared-nothing architecture.**
