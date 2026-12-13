@@ -21,7 +21,9 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-uvicorn hakeem.main:app --host 127.0.0.1 --port 8080
+# For a model server running directly on this machine, use:
+# LLM_BASE_URL=http://127.0.0.1:8081/v1
+uvicorn hakeem.main:app --env-file .env --host 127.0.0.1 --port 8080
 \`\`\`
 
 Start a local OpenAI-compatible model server separately. For llama.cpp, the command is typically:
